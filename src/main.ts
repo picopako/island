@@ -496,6 +496,7 @@ async function boot() {
   // (the ready milestone in timeline() whether or not a harness asks for it)
   void harness.ready();
   engine.pico = installXR(THREE, engine.renderer, engine.scene, camera, {
+    resolution: .50,
     title: '海岛小径|Island paths', sides: 8, colors: ['#123733', '#8ae2b4', '#fff4cf'],
     icon: 'M-39 30 Q-20 15 0 28 T39 28 M-8 22 Q-9 -3 6 -20 M-31 -9 Q-20 -35 6 -20 Q21 -35 37 -9 Q15 -16 6 -20 L21 4 Q2 1 6 -20 Z',
     hint: '右捏行走 · 左捏跳跃 · 摇杆移动 · 扳机跳跃|Pinch R to walk · L to jump · Stick / trigger',
