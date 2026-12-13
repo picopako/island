@@ -123,7 +123,7 @@ export class Ocean {
   private followXU = uniform(0);
   private followZU = uniform(0);
 
-  constructor(private hf: Heightfield) {
+  constructor(private hf: Heightfield, private readonly whitecapLayers = 2) {
     const geo = polarGrid(Q.oceanSegments, 200, 26000);
     const mat = this.material();
     this.mesh = new THREE.Mesh(geo, mat);
@@ -210,8 +210,8 @@ export class Ocean {
         const der = sim.derivNodes[i].sample(uvc);
         slope = slope.add(der.xy.mul(keep[i]));
         jac = jac.add(der.zw.mul(keep[i]));
-        // whitecap history from the two long cascades (the fragment stage is at its 16-sampler limit)
-        if (i < 2) foamH = foamH.add(float(1).sub(sim.dispNodes[i].sample(uvc).w).max(0).mul(keep[i]));
+        // WebGL has 16 fragment samplers. Keep the long-wave history and skip one finer layer.
+        if (i < this.whitecapLayers) foamH = foamH.add(float(1).sub(sim.dispNodes[i].sample(uvc).w).max(0).mul(keep[i]));
         lost = lost.add(float(1).sub(keep[i]).mul(sim.slope2[i] * amp2));
       }
       slope = slope.mul(damp).div(float(1).add(jac.mul(damp)).max(0.2));

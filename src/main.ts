@@ -1,3 +1,4 @@
+import { installXR } from './pico.mjs';
 import * as THREE from 'three/webgpu';
 import { SunShadowNode, addSunOcclusion } from './sky/SunShadow';
 import { Engine, grade } from './core/Engine';
@@ -105,7 +106,7 @@ async function boot() {
   const terrain = new Terrain(hf, terrainM.material);
   if (!skip.has('terrain')) scene.add(terrain.mesh);
   loading.status('Filling the sea');
-  const ocean = new Ocean(hf);
+  const ocean = new Ocean(hf, engine.backendName === 'WebGL2' ? 1 : 2);
   if (!new URLSearchParams(location.search).has('noocean') && !skip.has('ocean')) scene.add(ocean.mesh);
   const spray = new Spray(hf);
   if (!skip.has('spray')) scene.add(spray.sprite);
@@ -231,6 +232,8 @@ async function boot() {
   const fwd = new THREE.Vector3();
   engine.addUpdater((dt, t) => {
     const intent = input.read(dt);
+    const vr = engine.pico;
+    if (vr?.active) Object.assign(intent, { moveX: vr.x, moveY: vr.y, lookX: 0, lookY: 0, jump: vr.pressed, sprint: vr.grip, walk: !vr.grip });
     if (input.hit('KeyP') || input.hit('KeyF')) setPhoto(!photo);
     if (input.hit('KeyM')) audio.mute(!audio.muted);
     if (photo && input.hit('BracketLeft')) { rig.baseFov = Math.max(15, rig.baseFov - 5); camera.fov = rig.baseFov; camera.updateProjectionMatrix(); }
@@ -492,6 +495,13 @@ async function boot() {
   engine.resetPacing();
   // (the ready milestone in timeline() whether or not a harness asks for it)
   void harness.ready();
+  engine.pico = installXR(THREE, engine.renderer, engine.scene, camera, {
+    title: '海岛小径|Island paths', sides: 8, colors: ['#123733', '#8ae2b4', '#fff4cf'],
+    icon: 'M-39 30 Q-20 15 0 28 T39 28 M-8 22 Q-9 -3 6 -20 M-31 -9 Q-20 -35 6 -20 Q21 -35 37 -9 Q15 -16 6 -20 L21 4 Q2 1 6 -20 Z',
+    hint: '右捏行走 · 左捏跳跃 · 摇杆移动 · 扳机跳跃|Pinch R to walk · L to jump · Stick / trigger',
+    enter: () => { if (photo) setPhoto(false); audio.start(); },
+    actions: [['日出|Sunrise', () => tod.setHour(6)], ['落日|Sunset', () => tod.setHour(18)], ['声音|Sound', () => audio.mute(!audio.muted)]],
+  });
 }
 
 boot().catch((e) => {
